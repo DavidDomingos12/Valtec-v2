@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
+import { put } from "@vercel/blob";
 import { MediaType } from "./types";
 
 const ALLOWED_IMAGE_MIME = new Map<string, string>([
@@ -22,7 +23,30 @@ const MAX_VIDEO_BYTES = 60 * 1024 * 1024; // 60 MB
 export interface UploadResult {
   url: string;
   mediaType: MediaType;
-  provider: "local" | "cloudinary";
+  provider: "local" | "cloudinary" | "vercel-blob";
+}
+
+export function getStorageProviderInfo(): {
+  label: string;
+  isPersistentCloud: boolean;
+} {
+  if (process.env.BLOB_READ_WRITE_TOKEN?.trim()) {
+    return { label: "Vercel Blob (Nuvem)", isPersistentCloud: true };
+  }
+  if (
+    process.env.CLOUDINARY_CLOUD_NAME?.trim() &&
+    process.env.CLOUDINARY_API_KEY?.trim() &&
+    process.env.CLOUDINARY_API_SECRET?.trim()
+  ) {
+    return { label: "Cloudinary CDN (Nuvem)", isPersistentCloud: true };
+  }
+  if (process.env.VERCEL === "1") {
+    return {
+      label: "Temporário (/tmp — configure Vercel Blob ou Cloudinary)",
+      isPersistentCloud: false,
+    };
+  }
+  return { label: "Local (public/uploads)", isPersistentCloud: false };
 }
 
 function hasValidMagicBytes(buffer: Buffer, mime: string): boolean {
@@ -130,6 +154,18 @@ export async function processAndSaveMedia(file: File): Promise<UploadResult> {
     throw new Error("Arquivo corrompido ou incompatível com a extensão informada.");
   }
 
+  const safeFilename = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}${ext}`;
+
+  // 1. Vercel Blob (se configurado)
+  if (process.env.BLOB_READ_WRITE_TOKEN?.trim()) {
+    const blob = await put(`valtec-obras/${safeFilename}`, buffer, {
+      access: "public",
+      contentType: mime,
+    });
+    return { url: blob.url, mediaType, provider: "vercel-blob" };
+  }
+
+  // 2. Cloudinary (se configurado)
   const hasCloudinary =
     Boolean(process.env.CLOUDINARY_CLOUD_NAME) &&
     Boolean(process.env.CLOUDINARY_API_KEY) &&
@@ -140,13 +176,13 @@ export async function processAndSaveMedia(file: File): Promise<UploadResult> {
     return { url: secureUrl, mediaType, provider: "cloudinary" };
   }
 
+  // 3. Local ou /tmp Vercel
   const isVercel = process.env.VERCEL === "1";
   const uploadsDir = isVercel
     ? path.join("/tmp", "valtec-uploads")
     : path.join(process.cwd(), "public", "uploads");
   await fs.mkdir(uploadsDir, { recursive: true });
 
-  const safeFilename = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}${ext}`;
   const targetPath = path.join(uploadsDir, safeFilename);
   await fs.writeFile(targetPath, buffer);
 

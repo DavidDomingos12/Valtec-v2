@@ -1,7 +1,9 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
+import { MongoClient } from "mongodb";
 import {
+  GoogleReviewsMeta,
   ProjectInput,
   ProjectItem,
   ServiceInput,
@@ -14,13 +16,154 @@ import {
 
 const SEED_DB_PATH = path.join(process.cwd(), "data", "valtec-db.json");
 const TMP_DB_PATH = path.join("/tmp", "valtec-db.json");
+const REDIS_DB_KEY = "valtec:db:v2";
 
-function isVercelReadonly(): boolean {
-  return process.env.VERCEL === "1";
+export type DatabaseProviderKind =
+  | "upstash-redis"
+  | "mongodb"
+  | "local-file"
+  | "vercel-tmp";
+
+function getRedisCredentials(): { url: string; token: string } | null {
+  const url =
+    process.env.UPSTASH_REDIS_REST_URL?.trim() ||
+    process.env.KV_REST_API_URL?.trim();
+  const token =
+    process.env.UPSTASH_REDIS_REST_TOKEN?.trim() ||
+    process.env.KV_REST_API_TOKEN?.trim();
+  if (url && token) {
+    return { url: url.replace(/\/+$/, ""), token };
+  }
+  return null;
 }
 
-async function getActiveDbPath(): Promise<string> {
-  if (!isVercelReadonly()) {
+export function getDatabaseProviderInfo(): {
+  kind: DatabaseProviderKind;
+  label: string;
+  isPersistentOnline: boolean;
+} {
+  if (getRedisCredentials()) {
+    return {
+      kind: "upstash-redis",
+      label: "Upstash Redis / Vercel KV (NoSQL Online)",
+      isPersistentOnline: true,
+    };
+  }
+  if (process.env.MONGODB_URI?.trim()) {
+    return {
+      kind: "mongodb",
+      label: "MongoDB Atlas (NoSQL Online)",
+      isPersistentOnline: true,
+    };
+  }
+  if (process.env.VERCEL === "1") {
+    return {
+      kind: "vercel-tmp",
+      label: "Modo Demonstração (/tmp temporário — conecte Upstash ou MongoDB)",
+      isPersistentOnline: false,
+    };
+  }
+  return {
+    kind: "local-file",
+    label: "JSON Local (data/valtec-db.json)",
+    isPersistentOnline: false,
+  };
+}
+
+async function readSeedDatabase(): Promise<ValtecDatabase> {
+  const raw = await fs.readFile(SEED_DB_PATH, "utf-8");
+  return JSON.parse(raw) as ValtecDatabase;
+}
+
+// ---------- Adapter 1: Upstash Redis / Vercel KV (HTTP REST NoSQL) ----------
+async function readFromRedis(cfg: {
+  url: string;
+  token: string;
+}): Promise<ValtecDatabase> {
+  const res = await fetch(`${cfg.url}/get/${REDIS_DB_KEY}`, {
+    headers: { Authorization: `Bearer ${cfg.token}` },
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    throw new Error("Falha ao ler banco NoSQL (Upstash Redis).");
+  }
+  const data = (await res.json()) as { result?: string | ValtecDatabase | null };
+  if (!data.result) {
+    const seed = await readSeedDatabase();
+    await writeToRedis(cfg, seed);
+    return seed;
+  }
+  return typeof data.result === "string"
+    ? (JSON.parse(data.result) as ValtecDatabase)
+    : data.result;
+}
+
+async function writeToRedis(
+  cfg: { url: string; token: string },
+  db: ValtecDatabase
+): Promise<void> {
+  const res = await fetch(`${cfg.url}/set/${REDIS_DB_KEY}`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${cfg.token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(JSON.stringify(db)),
+  });
+  if (!res.ok) {
+    throw new Error("Falha ao gravar no banco NoSQL (Upstash Redis).");
+  }
+}
+
+// ---------- Adapter 2: MongoDB Atlas (NoSQL) ----------
+const globalForMongo = globalThis as unknown as {
+  valtecMongoClient?: Promise<MongoClient>;
+};
+
+function getMongoClient(): Promise<MongoClient> {
+  if (!globalForMongo.valtecMongoClient) {
+    const uri = process.env.MONGODB_URI!.trim();
+    const client = new MongoClient(uri, { maxPoolSize: 5 });
+    globalForMongo.valtecMongoClient = client.connect();
+  }
+  return globalForMongo.valtecMongoClient;
+}
+
+async function readFromMongo(): Promise<ValtecDatabase> {
+  const client = await getMongoClient();
+  const dbName = process.env.MONGODB_DB_NAME?.trim() || "valtec";
+  const col = client.db(dbName).collection<{ _id: string; payload: ValtecDatabase }>(
+    "site_store"
+  );
+  const doc = await col.findOne({ _id: "main" });
+  if (!doc?.payload) {
+    const seed = await readSeedDatabase();
+    await col.updateOne(
+      { _id: "main" },
+      { $set: { payload: seed } },
+      { upsert: true }
+    );
+    return seed;
+  }
+  return doc.payload;
+}
+
+async function writeToMongo(db: ValtecDatabase): Promise<void> {
+  const client = await getMongoClient();
+  const dbName = process.env.MONGODB_DB_NAME?.trim() || "valtec";
+  const col = client.db(dbName).collection<{ _id: string; payload: ValtecDatabase }>(
+    "site_store"
+  );
+  await col.updateOne(
+    { _id: "main" },
+    { $set: { payload: db } },
+    { upsert: true }
+  );
+}
+
+// ---------- Adapter 3: File System Fallback ----------
+async function getLocalDbPath(): Promise<string> {
+  if (process.env.VERCEL !== "1") {
     return SEED_DB_PATH;
   }
   try {
@@ -33,6 +176,7 @@ async function getActiveDbPath(): Promise<string> {
   }
 }
 
+// ---------- Unified DAL ----------
 export function slugify(text: string): string {
   return text
     .normalize("NFD")
@@ -44,13 +188,29 @@ export function slugify(text: string): string {
 }
 
 export async function readDatabase(): Promise<ValtecDatabase> {
-  const activePath = await getActiveDbPath();
+  const redisCfg = getRedisCredentials();
+  if (redisCfg) {
+    return readFromRedis(redisCfg);
+  }
+  if (process.env.MONGODB_URI?.trim()) {
+    return readFromMongo();
+  }
+  const activePath = await getLocalDbPath();
   const raw = await fs.readFile(activePath, "utf-8");
   return JSON.parse(raw) as ValtecDatabase;
 }
 
-async function writeDatabase(db: ValtecDatabase): Promise<void> {
-  const activePath = await getActiveDbPath();
+export async function writeDatabase(db: ValtecDatabase): Promise<void> {
+  const redisCfg = getRedisCredentials();
+  if (redisCfg) {
+    await writeToRedis(redisCfg, db);
+    return;
+  }
+  if (process.env.MONGODB_URI?.trim()) {
+    await writeToMongo(db);
+    return;
+  }
+  const activePath = await getLocalDbPath();
   const tempPath = `${activePath}.${crypto.randomBytes(4).toString("hex")}.tmp`;
   await fs.writeFile(tempPath, JSON.stringify(db, null, 2), "utf-8");
   await fs.rename(tempPath, activePath);
@@ -67,6 +227,7 @@ export async function getPublicSiteData() {
     testimonials: db.testimonials.filter((t) => t.published),
     faqs: db.faqs,
     brands: db.brands,
+    googleReviewsMeta: db.googleReviewsMeta,
   };
 }
 
@@ -81,7 +242,9 @@ export async function createProject(input: ProjectInput): Promise<ProjectItem> {
   const now = new Date().toISOString();
   const baseSlug = slugify(input.title) || `obra-${Date.now()}`;
   const slugExists = db.projects.some((p) => p.slug === baseSlug);
-  const slug = slugExists ? `${baseSlug}-${crypto.randomBytes(2).toString("hex")}` : baseSlug;
+  const slug = slugExists
+    ? `${baseSlug}-${crypto.randomBytes(2).toString("hex")}`
+    : baseSlug;
 
   const maxOrder = db.projects.reduce((acc, item) => Math.max(acc, item.order), 0);
   const newItem: ProjectItem = {
@@ -194,4 +357,18 @@ export async function deleteTestimonial(id: string): Promise<boolean> {
   db.testimonials = next;
   await writeDatabase(db);
   return true;
+}
+
+export async function saveSyncedGoogleReviews(
+  reviews: TestimonialItem[],
+  meta: GoogleReviewsMeta
+): Promise<void> {
+  const db = await readDatabase();
+  // Mantém depoimentos manuais não-Google, ou substitui os sincronizados do Google
+  const manual = db.testimonials.filter(
+    (t) => !t.id.startsWith("google-") && t.source !== "Google Places API"
+  );
+  db.testimonials = [...reviews, ...manual];
+  db.googleReviewsMeta = meta;
+  await writeDatabase(db);
 }

@@ -3,8 +3,9 @@ import { z } from "zod";
 import {
   checkLoginRateLimit,
   createSessionCookieValue,
+  isGoogleOAuthConfigured,
   SESSION_COOKIE_NAME,
-  verifyCredentials,
+  verifyDevCredentials,
 } from "@/lib/auth";
 
 const LoginSchema = z.object({
@@ -13,6 +14,13 @@ const LoginSchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
+  if (isGoogleOAuthConfigured() && process.env.NODE_ENV === "production") {
+    return NextResponse.json(
+      { error: "Use a autenticação via conta Google." },
+      { status: 403 }
+    );
+  }
+
   try {
     const ip =
       request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
@@ -33,7 +41,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const ok = verifyCredentials(parsed.data.email, parsed.data.password);
+    const ok = verifyDevCredentials(parsed.data.email, parsed.data.password);
     if (!ok) {
       return NextResponse.json(
         { error: "Credenciais incorretas." },
@@ -41,9 +49,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const session = createSessionCookieValue(parsed.data.email);
-    const response = NextResponse.json({ ok: true });
+    const session = createSessionCookieValue({
+      email: parsed.data.email,
+      name: "Admin Valtec (Dev)",
+      isAdmin: true,
+      provider: "dev",
+    });
 
+    const response = NextResponse.json({ ok: true });
     response.cookies.set(SESSION_COOKIE_NAME, session.value, {
       httpOnly: true,
       sameSite: "lax",

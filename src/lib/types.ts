@@ -103,6 +103,13 @@ export interface FaqItem {
   answer: string;
 }
 
+export interface GoogleReviewsMeta {
+  rating: number;
+  userRatingCount: number;
+  lastSyncedAt: string;
+  source: "google-places" | "fallback";
+}
+
 export interface ValtecDatabase {
   settings: SiteSettings;
   services: ServiceItem[];
@@ -110,4 +117,5 @@ export interface ValtecDatabase {
   testimonials: TestimonialItem[];
   faqs: FaqItem[];
   brands: string[];
+  googleReviewsMeta?: GoogleReviewsMeta;
 }

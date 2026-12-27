@@ -15,7 +15,9 @@ import {
   Waves,
   Wrench,
 } from "lucide-react";
+import { getCurrentSession } from "@/lib/auth";
 import { getPublicSiteData } from "@/lib/db";
+import { getTestimonialsWithAutoSync } from "@/lib/google-reviews";
 import { buildWhatsAppUrl, getPublicSiteUrl } from "@/lib/whatsapp";
 import { Navbar } from "@/components/Navbar";
 import { PortfolioSection } from "@/components/PortfolioSection";
@@ -45,8 +47,15 @@ function ServiceIcon({ icon }: { icon: ServiceItem["icon"] }) {
 }
 
 export default async function HomePage() {
-  const { settings, services, projects, testimonials, faqs, brands } =
-    await getPublicSiteData();
+  const [{ settings, services, projects, faqs, brands }, session, googleData] =
+    await Promise.all([
+      getPublicSiteData(),
+      getCurrentSession(),
+      getTestimonialsWithAutoSync(),
+    ]);
+
+  const testimonials = googleData.testimonials;
+  const googleRatingLabel = googleData.meta.rating.toFixed(1);
 
   const heroWhatsappUrl = buildWhatsAppUrl(
     settings.whatsappNumber,
@@ -82,6 +91,7 @@ export default async function HomePage() {
         whatsappNumber={settings.whatsappNumber}
         alertBanner={settings.alertBanner}
         alertActive={settings.alertActive}
+        session={session}
       />
 
       <main>
@@ -117,10 +127,10 @@ export default async function HomePage() {
                   Solicitar orçamento no WhatsApp
                 </a>
                 <a
-                  href="#portfolio"
+                  href="#servicos"
                   className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-6 py-3.5 text-sm font-bold text-white backdrop-blur transition hover:bg-white/15"
                 >
-                  Ver obras reais
+                  Ver serviços
                 </a>
               </div>
 
@@ -181,9 +191,11 @@ export default async function HomePage() {
               </p>
             </div>
             <div>
-              <p className="text-lg font-extrabold text-[#0b3f5c]">5.0 ★</p>
+              <p className="text-lg font-extrabold text-[#0b3f5c]">
+                {googleRatingLabel} ★
+              </p>
               <p className="text-xs font-medium text-slate-600">
-                Avaliações de clientes
+                Avaliações no Google
               </p>
             </div>
             <div>
@@ -385,13 +397,15 @@ export default async function HomePage() {
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="text-center">
               <span className="inline-flex rounded-full bg-amber-100 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-amber-800">
-                ★ Prova Social Real
+                ★ {googleRatingLabel} no Google Avaliações
               </span>
               <h2 className="mt-3 text-3xl font-extrabold text-slate-900 sm:text-4xl">
                 Depoimentos de clientes atendidos
               </h2>
               <p className="mt-2 text-sm text-slate-600">
-                Avaliações reais de clientes que contrataram a Valtec Aquecedores
+                {googleData.meta.source === "google-places"
+                  ? "Sincronizado automaticamente com o perfil oficial da Valtec no Google"
+                  : "Avaliações reais de clientes que contrataram a Valtec Aquecedores"}
               </p>
             </div>
 
