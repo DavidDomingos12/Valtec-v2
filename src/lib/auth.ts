@@ -3,6 +3,12 @@ import { cookies } from "next/headers";
 import type { NextRequest } from "next/server";
 
 export function getRequestOrigin(request: NextRequest): string {
+  if (
+    process.env.VERCEL_ENV === "production" &&
+    process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ) {
+    return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
+  }
   const forwardedHost = request.headers.get("x-forwarded-host");
   const host = forwardedHost || request.headers.get("host");
   if (host) {

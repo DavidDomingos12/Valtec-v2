@@ -8,7 +8,6 @@ import {
   Instagram,
   MapPin,
   MessageCircle,
-  ShieldCheck,
 } from "lucide-react";
 import { getPublicSiteData } from "@/lib/db";
 import { buildWhatsAppUrl, getPublicSiteUrl } from "@/lib/whatsapp";
@@ -121,16 +120,6 @@ export default async function CartaoDigitalPage() {
             <p className="mt-0.5 text-[11px] text-slate-500">
               {settings.whatsappDisplay} • {settings.businessHours}
             </p>
-          </div>
-
-          <div className="pt-2 text-center">
-            <Link
-              href="/admin"
-              className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 hover:text-[#0f5f8c]"
-            >
-              <ShieldCheck className="h-3.5 w-3.5" />
-              Acesso administrativo
-            </Link>
           </div>
         </div>
       </div>
