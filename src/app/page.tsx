@@ -46,16 +46,23 @@ function ServiceIcon({ icon }: { icon: ServiceItem["icon"] }) {
   }
 }
 
-export default async function HomePage() {
-  const [{ settings, services, projects, faqs, brands }, session, googleData] =
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ auth?: string; reason?: string }>;
+}) {
+  const [{ settings, services, projects, faqs, brands }, session, googleData, params] =
     await Promise.all([
       getPublicSiteData(),
       getCurrentSession(),
       getTestimonialsWithAutoSync(),
+      searchParams,
     ]);
 
   const testimonials = googleData.testimonials;
   const googleRatingLabel = googleData.meta.rating.toFixed(1);
+  const authErrorParam = params.auth;
+  const authReasonParam = params.reason;
 
   const heroWhatsappUrl = buildWhatsAppUrl(
     settings.whatsappNumber,
@@ -95,6 +102,14 @@ export default async function HomePage() {
       />
 
       <main>
+        {authErrorParam ? (
+          <div className="border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-center text-xs font-semibold text-amber-900">
+            Não foi possível concluir o login Google ({authErrorParam}
+            {authReasonParam ? `: ${authReasonParam}` : ""}). Tente novamente ou
+            verifique as credenciais OAuth na Vercel.
+          </div>
+        ) : null}
+
         {/* HERO */}
         <section className="relative overflow-hidden bg-slate-950 py-16 text-white sm:py-24">
           <div className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-[#0f5f8c]/25 blur-3xl" />

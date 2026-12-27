@@ -1,5 +1,20 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
+import type { NextRequest } from "next/server";
+
+export function getRequestOrigin(request: NextRequest): string {
+  const forwardedHost = request.headers.get("x-forwarded-host");
+  const host = forwardedHost || request.headers.get("host");
+  if (host) {
+    const proto =
+      request.headers.get("x-forwarded-proto") ||
+      (host.includes("localhost") || host.startsWith("127.0.0.1")
+        ? "http"
+        : "https");
+    return `${proto}://${host}`;
+  }
+  return request.nextUrl.origin;
+}
 
 export const SESSION_COOKIE_NAME = "valtec_session";
 export const OAUTH_STATE_COOKIE_NAME = "valtec_oauth_state";

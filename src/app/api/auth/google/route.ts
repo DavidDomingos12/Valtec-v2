@@ -2,12 +2,13 @@ import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import {
   createOAuthStateToken,
+  getRequestOrigin,
   isGoogleOAuthConfigured,
   OAUTH_STATE_COOKIE_NAME,
 } from "@/lib/auth";
 
 export async function GET(request: NextRequest) {
-  const origin = request.nextUrl.origin;
+  const origin = getRequestOrigin(request);
 
   if (!isGoogleOAuthConfigured()) {
     return NextResponse.redirect(
@@ -28,7 +29,7 @@ export async function GET(request: NextRequest) {
   const redirectUri = `${origin}/api/auth/google/callback`;
 
   const googleUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
-  googleUrl.searchParams.set("client_id", process.env.GOOGLE_CLIENT_ID!);
+  googleUrl.searchParams.set("client_id", process.env.GOOGLE_CLIENT_ID!.trim());
   googleUrl.searchParams.set("redirect_uri", redirectUri);
   googleUrl.searchParams.set("response_type", "code");
   googleUrl.searchParams.set("scope", "openid email profile");
@@ -43,7 +44,7 @@ export async function GET(request: NextRequest) {
   response.cookies.set(OAUTH_STATE_COOKIE_NAME, stateToken, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: origin.startsWith("https://"),
     path: "/",
     maxAge: 600,
   });
