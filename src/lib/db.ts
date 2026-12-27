@@ -12,7 +12,26 @@ import {
   ValtecDatabase,
 } from "./types";
 
-const DB_PATH = path.join(process.cwd(), "data", "valtec-db.json");
+const SEED_DB_PATH = path.join(process.cwd(), "data", "valtec-db.json");
+const TMP_DB_PATH = path.join("/tmp", "valtec-db.json");
+
+function isVercelReadonly(): boolean {
+  return process.env.VERCEL === "1";
+}
+
+async function getActiveDbPath(): Promise<string> {
+  if (!isVercelReadonly()) {
+    return SEED_DB_PATH;
+  }
+  try {
+    await fs.access(TMP_DB_PATH);
+    return TMP_DB_PATH;
+  } catch {
+    const seedRaw = await fs.readFile(SEED_DB_PATH, "utf-8");
+    await fs.writeFile(TMP_DB_PATH, seedRaw, "utf-8");
+    return TMP_DB_PATH;
+  }
+}
 
 export function slugify(text: string): string {
   return text
@@ -25,14 +44,16 @@ export function slugify(text: string): string {
 }
 
 export async function readDatabase(): Promise<ValtecDatabase> {
-  const raw = await fs.readFile(DB_PATH, "utf-8");
+  const activePath = await getActiveDbPath();
+  const raw = await fs.readFile(activePath, "utf-8");
   return JSON.parse(raw) as ValtecDatabase;
 }
 
 async function writeDatabase(db: ValtecDatabase): Promise<void> {
-  const tempPath = `${DB_PATH}.${crypto.randomBytes(4).toString("hex")}.tmp`;
+  const activePath = await getActiveDbPath();
+  const tempPath = `${activePath}.${crypto.randomBytes(4).toString("hex")}.tmp`;
   await fs.writeFile(tempPath, JSON.stringify(db, null, 2), "utf-8");
-  await fs.rename(tempPath, DB_PATH);
+  await fs.rename(tempPath, activePath);
 }
 
 export async function getPublicSiteData() {

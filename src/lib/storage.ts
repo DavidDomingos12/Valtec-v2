@@ -140,7 +140,10 @@ export async function processAndSaveMedia(file: File): Promise<UploadResult> {
     return { url: secureUrl, mediaType, provider: "cloudinary" };
   }
 
-  const uploadsDir = path.join(process.cwd(), "public", "uploads");
+  const isVercel = process.env.VERCEL === "1";
+  const uploadsDir = isVercel
+    ? path.join("/tmp", "valtec-uploads")
+    : path.join(process.cwd(), "public", "uploads");
   await fs.mkdir(uploadsDir, { recursive: true });
 
   const safeFilename = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}${ext}`;
@@ -148,7 +151,7 @@ export async function processAndSaveMedia(file: File): Promise<UploadResult> {
   await fs.writeFile(targetPath, buffer);
 
   return {
-    url: `/uploads/${safeFilename}`,
+    url: isVercel ? `/api/uploads/${safeFilename}` : `/uploads/${safeFilename}`,
     mediaType,
     provider: "local",
   };
