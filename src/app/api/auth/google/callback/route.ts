@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   createSessionCookieValue,
+  getGoogleClientSecret,
   isAdminEmail,
   isGoogleOAuthConfigured,
   OAUTH_STATE_COOKIE_NAME,
@@ -42,8 +43,8 @@ export async function GET(request: NextRequest) {
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
         code,
-        client_id: process.env.GOOGLE_CLIENT_ID!,
-        client_secret: process.env.GOOGLE_CLIENT_SECRET!,
+        client_id: process.env.GOOGLE_CLIENT_ID!.trim(),
+        client_secret: getGoogleClientSecret()!,
         redirect_uri: redirectUri,
         grant_type: "authorization_code",
         code_verifier: stored.codeVerifier,

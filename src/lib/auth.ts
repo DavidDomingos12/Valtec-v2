@@ -36,10 +36,16 @@ export function isAdminEmail(email: string): boolean {
   return getAllowedAdminEmails().includes(normalized);
 }
 
+export function getGoogleClientSecret(): string | undefined {
+  return (
+    process.env.GOOGLE_CLIENT_SECRET?.trim() ||
+    process.env.CLIENT_KEY_VALTEC_GOOGLE?.trim()
+  );
+}
+
 export function isGoogleOAuthConfigured(): boolean {
   return Boolean(
-    process.env.GOOGLE_CLIENT_ID?.trim() &&
-      process.env.GOOGLE_CLIENT_SECRET?.trim()
+    process.env.GOOGLE_CLIENT_ID?.trim() && getGoogleClientSecret()
   );
 }
 
