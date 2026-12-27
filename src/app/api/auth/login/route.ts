@@ -1,0 +1,62 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import {
+  checkLoginRateLimit,
+  createSessionCookieValue,
+  SESSION_COOKIE_NAME,
+  verifyCredentials,
+} from "@/lib/auth";
+
+const LoginSchema = z.object({
+  email: z.string().email("Informe um e-mail válido"),
+  password: z.string().min(4, "Informe a senha"),
+});
+
+export async function POST(request: NextRequest) {
+  try {
+    const ip =
+      request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+
+    if (!checkLoginRateLimit(ip)) {
+      return NextResponse.json(
+        { error: "Muitas tentativas. Aguarde 15 minutos." },
+        { status: 429 }
+      );
+    }
+
+    const body = await request.json();
+    const parsed = LoginSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "E-mail ou senha inválidos." },
+        { status: 400 }
+      );
+    }
+
+    const ok = verifyCredentials(parsed.data.email, parsed.data.password);
+    if (!ok) {
+      return NextResponse.json(
+        { error: "Credenciais incorretas." },
+        { status: 401 }
+      );
+    }
+
+    const session = createSessionCookieValue(parsed.data.email);
+    const response = NextResponse.json({ ok: true });
+
+    response.cookies.set(SESSION_COOKIE_NAME, session.value, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: session.maxAge,
+    });
+
+    return response;
+  } catch {
+    return NextResponse.json(
+      { error: "Erro ao processar login." },
+      { status: 500 }
+    );
+  }
+}

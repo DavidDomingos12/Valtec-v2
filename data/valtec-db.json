@@ -1,0 +1,247 @@
+{
+  "settings": {
+    "companyName": "Valtec Aquecedores",
+    "tagline": "Especialistas em aquecimento, lazer e automação",
+    "heroBadge": "+20 anos de experiência • Salvador e Região Metropolitana",
+    "heroTitle": "Venda, instalação e assistência técnica em",
+    "heroHighlight": "aquecedores, spas e piscinas",
+    "heroSubtitle": "Soluções completas em aquecimento residencial e comercial, banheiras de hidromassagem, piscinas, saunas e automação controlada pelo celular.",
+    "heroVideoUrl": "/media/hero-video.mp4",
+    "heroPosterUrl": "/media/jacuzzi-agua.jpeg",
+    "alertBanner": "Plantão técnico e orçamentos ágeis para Salvador, Lauro de Freitas, Camaçari e Litoral Norte.",
+    "alertActive": true,
+    "whatsappNumber": "5571991075533",
+    "whatsappDisplay": "(71) 99107-5533",
+    "instagramHandle": "@aquecedoresvaltec",
+    "instagramUrl": "https://www.instagram.com/aquecedoresvaltec",
+    "serviceAreas": [
+      "Salvador",
+      "Lauro de Freitas",
+      "Vilas do Atlântico",
+      "Camaçari",
+      "Busca Vida",
+      "Praia do Forte",
+      "Litoral Norte"
+    ],
+    "addressLabel": "Salvador e Região Metropolitana — Bahia",
+    "businessHours": "Seg a Sex: 08h às 18h | Sáb: plantão até 17h",
+    "yearsExperience": "+20 anos"
+  },
+  "services": [
+    {
+      "id": "srv-aquecedores",
+      "title": "Aquecedores Residenciais e Comerciais",
+      "description": "Venda, dimensionamento, instalação e manutenção de aquecedores elétricos, a gás, solar e boilers com peças originais.",
+      "icon": "flame",
+      "whatsappMessage": "Olá Valtec! Gostaria de um orçamento para aquecedor (venda, instalação ou manutenção).",
+      "badge": "Mais procurado",
+      "active": true
+    },
+    {
+      "id": "srv-banheiras",
+      "title": "Banheiras de Hidromassagem, Spas e Ofurôs",
+      "description": "Instalação completa e manutenção preventiva ou corretiva de banheiras, spas, bombas, aquecedores e tubulações.",
+      "icon": "waves",
+      "whatsappMessage": "Olá Valtec! Preciso de atendimento para banheira de hidromassagem, spa ou ofurô.",
+      "badge": "Residencial & Hotéis",
+      "active": true
+    },
+    {
+      "id": "srv-piscinas",
+      "title": "Aquecedores para Piscinas",
+      "description": "Trocadores de calor e sistemas térmicos eficientes para manter sua piscina na temperatura ideal o ano inteiro.",
+      "icon": "droplets",
+      "whatsappMessage": "Olá Valtec! Quero solicitar orçamento para aquecimento de piscina.",
+      "badge": "Alta eficiência",
+      "active": true
+    },
+    {
+      "id": "srv-automacao",
+      "title": "Saunas Elétricas e Automação por App",
+      "description": "Instalação de saunas e automação inteligente para acionar aquecimento, hidromassagem e iluminação direto pelo smartphone.",
+      "icon": "smartphone",
+      "whatsappMessage": "Olá Valtec! Tenho interesse em sauna elétrica ou automação pelo celular.",
+      "badge": "Controle via celular",
+      "active": true
+    }
+  ],
+  "projects": [
+    {
+      "id": "prj-spa-hotel",
+      "slug": "spa-hotel-com-automacao",
+      "title": "Spa para Hotel com Automação e Aquecimento",
+      "category": "banheiras-spas",
+      "location": "Salvador • BA",
+      "description": "Instalação técnica de spa de grande porte para área hoteleira, com sistema de aquecimento calibrado, hidromassagem de alta vazão e revisão completa de segurança elétrica.",
+      "mediaUrl": "/media/jacuzzi-hotel.jpeg",
+      "mediaType": "image",
+      "beforeMediaUrl": "/media/jacuzzi-manutencao-1.jpeg",
+      "highlights": ["Uso comercial", "Garantia técnica", "Alta durabilidade"],
+      "featured": true,
+      "published": true,
+      "order": 1,
+      "createdAt": "2026-01-10T10:00:00.000Z",
+      "updatedAt": "2026-01-10T10:00:00.000Z"
+    },
+    {
+      "id": "prj-jacuzzi-agua",
+      "slug": "jacuzzi-residencial-hidromassagem",
+      "title": "Jacuzzi Residencial — Instalação e Testes Finais",
+      "category": "banheiras-spas",
+      "location": "Lauro de Freitas • BA",
+      "description": "Entrega técnica de jacuzzi residencial com nivelamento hidráulico, vedação profissional, aquecedor digital e teste completo de pressão e vazão.",
+      "mediaUrl": "/media/jacuzzi-agua.jpeg",
+      "mediaType": "image",
+      "beforeMediaUrl": "",
+      "highlights": ["Acabamento limpo", "Teste de estanqueidade", "Pronto para uso"],
+      "featured": true,
+      "published": true,
+      "order": 2,
+      "createdAt": "2026-01-12T10:00:00.000Z",
+      "updatedAt": "2026-01-12T10:00:00.000Z"
+    },
+    {
+      "id": "prj-automacao-app",
+      "slug": "automacao-spa-controle-celular",
+      "title": "Sistema de Automação Controlado pelo Smartphone",
+      "category": "saunas-automacao",
+      "location": "Vilas do Atlântico • BA",
+      "description": "Integração de módulo inteligente para ligar aquecimento, jatos de hidromassagem e iluminação direto pelo celular antes de chegar em casa.",
+      "mediaUrl": "/media/jacuzzi-automacao.jpeg",
+      "mediaType": "image",
+      "beforeMediaUrl": "",
+      "highlights": ["Controle via Wi-Fi", "Agenda térmica", "Economia de energia"],
+      "featured": true,
+      "published": true,
+      "order": 3,
+      "createdAt": "2026-01-15T10:00:00.000Z",
+      "updatedAt": "2026-01-15T10:00:00.000Z"
+    },
+    {
+      "id": "prj-manutencao-hidro",
+      "slug": "manutencao-corretiva-spa-bomba",
+      "title": "Manutenção Preventiva e Corretiva em Casa de Máquinas",
+      "category": "aquecedores",
+      "location": "Salvador • BA",
+      "description": "Diagnóstico hidráulico e elétrico completo, troca de selo mecânico, revisão de motobomba e calibração de sensor térmico para retorno seguro do equipamento.",
+      "mediaUrl": "/media/jacuzzi-manutencao-2.jpeg",
+      "mediaType": "image",
+      "beforeMediaUrl": "/media/jacuzzi-manutencao-1.jpeg",
+      "highlights": ["Atendimento rápido", "Peças originais", "Garantia no serviço"],
+      "featured": false,
+      "published": true,
+      "order": 4,
+      "createdAt": "2026-01-18T10:00:00.000Z",
+      "updatedAt": "2026-01-18T10:00:00.000Z"
+    },
+    {
+      "id": "prj-banheira-suite",
+      "slug": "instalacao-banheira-suite-master",
+      "title": "Instalação de Banheira com Aquecimento Digital",
+      "category": "banheiras-spas",
+      "location": "Camaçari • Litoral Norte",
+      "description": "Montagem completa de banheira em suíte master com painel digital de temperatura, proteção DR dedicada e testes de funcionamento silencioso.",
+      "mediaUrl": "/media/banheira-2.jpeg",
+      "mediaType": "image",
+      "beforeMediaUrl": "/media/banheira-1.jpeg",
+      "highlights": ["Proteção elétrica DR", "Painel digital", "Suporte pós-venda"],
+      "featured": false,
+      "published": true,
+      "order": 5,
+      "createdAt": "2026-01-20T10:00:00.000Z",
+      "updatedAt": "2026-01-20T10:00:00.000Z"
+    },
+    {
+      "id": "prj-video-demonstracao",
+      "slug": "funcionamento-sistema-aquecimento-valtec",
+      "title": "Demonstração em Vídeo — Hidromassagem e Aquecimento",
+      "category": "piscinas",
+      "location": "Salvador e Região • BA",
+      "description": "Registro em vídeo mostrando a vazão dos jatos, estabilidade térmica e acabamento final de um projeto entregue pela equipe técnica da Valtec.",
+      "mediaUrl": "/media/hero-video.mp4",
+      "mediaType": "video",
+      "beforeMediaUrl": "",
+      "highlights": ["Vídeo real de obra", "Alta vazão", "Padrão Valtec"],
+      "featured": true,
+      "published": true,
+      "order": 6,
+      "createdAt": "2026-01-22T10:00:00.000Z",
+      "updatedAt": "2026-01-22T10:00:00.000Z"
+    },
+    {
+      "id": "prj-ofuro-compacto",
+      "slug": "instalacao-mini-banheira-ofuro",
+      "title": "Banheira Compacta e Ofurô para Área Gourmet",
+      "category": "banheiras-spas",
+      "location": "Salvador • BA",
+      "description": "Projeto otimizado para varanda e área gourmet, unindo aquecedor compacto de rápida resposta térmica e manutenção simplificada.",
+      "mediaUrl": "/media/mini-banheira.jpeg",
+      "mediaType": "image",
+      "beforeMediaUrl": "/media/banheira-3.jpeg",
+      "highlights": ["Espaço otimizado", "Aquecimento rápido", "Fácil acesso"],
+      "featured": false,
+      "published": true,
+      "order": 7,
+      "createdAt": "2026-01-25T10:00:00.000Z",
+      "updatedAt": "2026-01-25T10:00:00.000Z"
+    }
+  ],
+  "testimonials": [
+    {
+      "id": "tst-1",
+      "author": "Vitor Teles",
+      "rating": 5,
+      "text": "Atendimento de excelente qualidade. Profissionais atenciosos e comprometidos.",
+      "source": "Google Avaliações",
+      "published": true
+    },
+    {
+      "id": "tst-2",
+      "author": "Rafael Cajueiro Miranda",
+      "rating": 5,
+      "text": "Ótimo atendimento, com rapidez e clareza nas informações.",
+      "source": "Google Avaliações",
+      "published": true
+    },
+    {
+      "id": "tst-3",
+      "author": "Robens Silva",
+      "rating": 5,
+      "text": "Atendimento diferenciado. Foi a única empresa que me atendeu prontamente em um sábado após as 16h, demonstrando alto nível de profissionalismo e comprometimento.",
+      "source": "Google Avaliações",
+      "published": true
+    }
+  ],
+  "faqs": [
+    {
+      "id": "faq-1",
+      "question": "Quais regiões a Valtec Aquecedores atende?",
+      "answer": "Atendemos Salvador, Lauro de Freitas, Vilas do Atlântico, Camaçari, Busca Vida, Praia do Forte e todo o Litoral Norte da Bahia para venda, instalação e assistência técnica."
+    },
+    {
+      "id": "faq-2",
+      "question": "Vocês fazem apenas venda ou também instalação e manutenção?",
+      "answer": "Realizamos o ciclo completo: orientamos a escolha do equipamento ideal, executamos a instalação técnica com proteção elétrica/hidráulica e prestamos manutenção preventiva e corretiva com garantia."
+    },
+    {
+      "id": "faq-3",
+      "question": "Como funciona a automação de banheiras e spas pelo celular?",
+      "answer": "Instalamos controladores inteligentes compatíveis com Wi-Fi para que você ligue o aquecimento, a hidromassagem, cascatas e cromoterapia direto de um aplicativo no smartphone, onde estiver."
+    },
+    {
+      "id": "faq-4",
+      "question": "Com que frequência devo fazer manutenção preventiva?",
+      "answer": "Recomendamos uma revisão preventiva a cada 6 a 12 meses para limpeza de trocadores/resistências, verificação de sensores, motobombas e dispositivos de segurança elétrica (DR)."
+    }
+  ],
+  "brands": [
+    "Jacuzzi",
+    "Rinnai",
+    "Sodramar",
+    "Lorenzetti",
+    "Albace",
+    "Heliotek",
+    "Bosch",
+    "Astra"
+  ]
+}

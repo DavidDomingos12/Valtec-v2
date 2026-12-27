@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+:root {
+  --valtec-blue: #0f5f8c;
+  --valtec-blue-dark: #0b3f5c;
+  --valtec-navy: #0f172a;
+  --valtec-gold: #f2b705;
+  --valtec-whatsapp: #25d366;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #ffffff;
+  color: #1e293b;
+  font-family: var(--font-poppins), system-ui, -apple-system, sans-serif;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-jakarta), var(--font-poppins), system-ui, sans-serif;
+}
