@@ -138,28 +138,52 @@ async function readFromRedis(cfg: {
   if (!res.ok) {
     throw new Error("Falha ao ler banco NoSQL (Upstash Redis).");
   }
-  const data = (await res.json()) as { result?: string | ValtecDatabase | null };
+  const data = (await res.json()) as { result?: unknown };
   if (!data.result) {
     const seed = await readSeedDatabase();
     await writeToRedis(cfg, seed);
     return seed;
   }
-  return typeof data.result === "string"
-    ? (JSON.parse(data.result) as ValtecDatabase)
-    : data.result;
+
+  let parsed: unknown = data.result;
+  const wasDoubleEncoded =
+    typeof parsed === "string" && parsed.trimStart().startsWith('"');
+
+  while (typeof parsed === "string") {
+    parsed = JSON.parse(parsed);
+  }
+
+  const candidate = parsed as Partial<ValtecDatabase> | null;
+  if (
+    !candidate ||
+    typeof candidate !== "object" ||
+    !candidate.settings ||
+    !Array.isArray(candidate.services) ||
+    !Array.isArray(candidate.projects)
+  ) {
+    const seed = await readSeedDatabase();
+    await writeToRedis(cfg, seed);
+    return seed;
+  }
+
+  const normalized = candidate as ValtecDatabase;
+  if (wasDoubleEncoded) {
+    await writeToRedis(cfg, normalized);
+  }
+  return normalized;
 }
 
 async function writeToRedis(
   cfg: { url: string; token: string },
   db: ValtecDatabase
 ): Promise<void> {
-  const res = await fetch(`${cfg.url}/set/${REDIS_DB_KEY}`, {
+  const res = await fetch(cfg.url, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${cfg.token}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify(JSON.stringify(db)),
+    body: JSON.stringify(["SET", REDIS_DB_KEY, JSON.stringify(db)]),
   });
   if (!res.ok) {
     throw new Error("Falha ao gravar no banco NoSQL (Upstash Redis).");
@@ -271,13 +295,15 @@ export async function getPublicSiteData() {
   const db = await readDatabase();
   return {
     settings: db.settings,
-    services: db.services.filter((s) => s.active),
-    projects: db.projects
+    services: (Array.isArray(db.services) ? db.services : []).filter((s) => s.active),
+    projects: (Array.isArray(db.projects) ? db.projects : [])
       .filter((p) => p.published)
       .sort((a, b) => a.order - b.order),
-    testimonials: db.testimonials.filter((t) => t.published),
-    faqs: db.faqs,
-    brands: db.brands,
+    testimonials: (Array.isArray(db.testimonials) ? db.testimonials : []).filter(
+      (t) => t.published
+    ),
+    faqs: Array.isArray(db.faqs) ? db.faqs : [],
+    brands: Array.isArray(db.brands) ? db.brands : [],
     googleReviewsMeta: db.googleReviewsMeta,
   };
 }
