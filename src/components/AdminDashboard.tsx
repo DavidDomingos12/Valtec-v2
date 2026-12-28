@@ -44,7 +44,6 @@ interface InfraStatus {
   storageLabel: string;
   storageOnline: boolean;
   googleOAuthConfigured: boolean;
-  googlePlacesConfigured: boolean;
 }
 
 interface AdminDashboardProps {
@@ -87,7 +86,6 @@ export function AdminDashboard({
   const [uploadingMain, setUploadingMain] = useState(false);
   const [uploadingBefore, setUploadingBefore] = useState(false);
   const [uploadingHero, setUploadingHero] = useState(false);
-  const [syncingReviews, setSyncingReviews] = useState(false);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(
     null
@@ -413,31 +411,6 @@ export function AdminDashboard({
     router.refresh();
   }
 
-  async function handleSyncGoogleReviews() {
-    setSyncingReviews(true);
-    try {
-      const res = await fetch("/api/admin/sync-reviews", { method: "POST" });
-      const data = (await res.json()) as {
-        testimonials?: TestimonialItem[];
-        meta?: { source?: string; rating?: number };
-      };
-      if (res.ok && data.testimonials) {
-        setTestimonials(data.testimonials);
-        notify(
-          "ok",
-          data.meta?.source === "google-places"
-            ? `Avaliações sincronizadas do Google (${data.meta.rating?.toFixed(1)}★)!`
-            : "Configure GOOGLE_PLACES_API_KEY e GOOGLE_PLACE_ID para puxar do Google ao vivo."
-        );
-        router.refresh();
-      }
-    } catch {
-      notify("err", "Erro ao sincronizar avaliações.");
-    } finally {
-      setSyncingReviews(false);
-    }
-  }
-
   return (
     <div className="min-h-screen bg-slate-100">
       {/* Top Bar */}
@@ -481,7 +454,7 @@ export function AdminDashboard({
 
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         {/* Infra Status Strip */}
-        <div className="mb-5 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mb-5 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:grid-cols-3">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
               Banco de Dados
@@ -503,7 +476,9 @@ export function AdminDashboard({
                 infraStatus.storageOnline ? "text-emerald-700" : "text-amber-700"
               }`}
             >
-              {infraStatus.storageLabel}
+              {infraStatus.storageOnline
+                ? infraStatus.storageLabel
+                : infraStatus.storageLabel}
             </p>
           </div>
           <div>
@@ -521,32 +496,6 @@ export function AdminDashboard({
                 ? "Ativo (Conta Google)"
                 : "Pendente (GOOGLE_CLIENT_ID)"}
             </p>
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                Google Avaliações
-              </p>
-              <p
-                className={`mt-0.5 text-xs font-bold ${
-                  infraStatus.googlePlacesConfigured
-                    ? "text-emerald-700"
-                    : "text-amber-700"
-                }`}
-              >
-                {infraStatus.googlePlacesConfigured
-                  ? "Sincronização automática ativa"
-                  : "Pendente (GOOGLE_PLACE_ID)"}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={handleSyncGoogleReviews}
-              disabled={syncingReviews}
-              className="shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[11px] font-bold text-[#0f5f8c] hover:bg-slate-100"
-            >
-              {syncingReviews ? "Sincronizando..." : "Sincronizar"}
-            </button>
           </div>
         </div>
 

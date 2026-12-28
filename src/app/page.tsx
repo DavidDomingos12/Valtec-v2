@@ -17,7 +17,6 @@ import {
 } from "lucide-react";
 import { getCurrentSession } from "@/lib/auth";
 import { getPublicSiteData } from "@/lib/db";
-import { getTestimonialsWithAutoSync } from "@/lib/google-reviews";
 import { buildWhatsAppUrl, getPublicSiteUrl } from "@/lib/whatsapp";
 import { Navbar } from "@/components/Navbar";
 import { PortfolioSection } from "@/components/PortfolioSection";
@@ -51,16 +50,20 @@ export default async function HomePage({
 }: {
   searchParams: Promise<{ auth?: string; reason?: string }>;
 }) {
-  const [{ settings, services, projects, faqs, brands }, session, googleData, params] =
+  const [{ settings, services, projects, testimonials, faqs, brands }, session, params] =
     await Promise.all([
       getPublicSiteData(),
       getCurrentSession(),
-      getTestimonialsWithAutoSync(),
       searchParams,
     ]);
 
-  const testimonials = googleData.testimonials;
-  const googleRatingLabel = googleData.meta.rating.toFixed(1);
+  const avgRating =
+    testimonials.length > 0
+      ? (
+          testimonials.reduce((acc, item) => acc + item.rating, 0) /
+          testimonials.length
+        ).toFixed(1)
+      : "5.0";
   const authErrorParam = params.auth;
   const authReasonParam = params.reason;
 
@@ -207,10 +210,10 @@ export default async function HomePage({
             </div>
             <div>
               <p className="text-lg font-extrabold text-[#0b3f5c]">
-                {googleRatingLabel} ★
+                {avgRating} ★
               </p>
               <p className="text-xs font-medium text-slate-600">
-                Avaliações no Google
+                Avaliações de clientes
               </p>
             </div>
             <div>
@@ -412,15 +415,13 @@ export default async function HomePage({
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="text-center">
               <span className="inline-flex rounded-full bg-amber-100 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-amber-800">
-                ★ {googleRatingLabel} no Google Avaliações
+                ★ {avgRating} • Clientes Satisfeitos
               </span>
               <h2 className="mt-3 text-3xl font-extrabold text-slate-900 sm:text-4xl">
                 Depoimentos de clientes atendidos
               </h2>
               <p className="mt-2 text-sm text-slate-600">
-                {googleData.meta.source === "google-places"
-                  ? "Sincronizado automaticamente com o perfil oficial da Valtec no Google"
-                  : "Avaliações reais de clientes que contrataram a Valtec Aquecedores"}
+                Avaliações reais de clientes que contrataram a Valtec Aquecedores
               </p>
             </div>
 

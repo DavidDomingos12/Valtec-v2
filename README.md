@@ -14,7 +14,7 @@ Plataforma institucional moderna da **Valtec Aquecedores**, construída com **Ne
 - **Portfólio Dinâmico Filtrável:** Filtro por categoria (`Aquecedores`, `Banheiras & Spas`, `Piscinas`, `Saunas & Automação`), lightbox para fotos e vídeos, modo **Antes & Depois** e compartilhamento em 1 clique.
 - **Páginas Compartilháveis (`/obras/[slug]`):** Metadados **Open Graph dinâmicos** para abrir links no WhatsApp com foto, título e descrição da obra.
 - **Cartão Digital (`/cartao`) + QR Code + vCard (`.vcf`):** Hub mobile para bio do Instagram, status do WhatsApp e impressão em adesivos/cartões.
-- **Depoimentos Automáticos do Google (`Google Places API`):** Busca automática das avaliações da Valtec (Places API v1 + fallback Legacy + descoberta automática do `Place ID`) com cache de 12h no banco e botão de sincronização manual no `/admin`.
+- **Depoimentos Gerenciados no `/admin`:** Avaliações reais dos clientes com criação, edição e exclusão direto pelo painel administrativo (sem dependência de API paga/cartão no Google Cloud).
 - **Autenticação via Conta Google (OAuth 2.0 PKCE) + Visão Admin Condicional:**
   - Qualquer usuário pode clicar em **"Entrar com Google"**.
   - Se o e-mail verificado estiver na lista `ADMIN_EMAILS` (contas autorizadas da Valtec), o sistema libera o botão **"Visão Admin"** e o acesso completo a `/admin`.
@@ -22,7 +22,7 @@ Plataforma institucional moderna da **Valtec Aquecedores**, construída com **Ne
 - **Painel Administrativo (`/admin`):**
   - Upload de imagens (`JPG`, `PNG`, `WebP`) e vídeos (`MP4`, `WebM`, `MOV`) direto do celular ou PC.
   - CRUD completo de projetos, troca do vídeo principal do Hero, edição de textos globais, serviços, WhatsApp, áreas atendidas e depoimentos.
-  - Monitor de status em tempo real (Banco NoSQL, Armazenamento de Mídia, Google OAuth e Google Avaliações).
+  - Monitor de status em tempo real (Banco NoSQL, Armazenamento de Mídia e Login Google OAuth).
 
 ---
 
@@ -33,7 +33,6 @@ Plataforma institucional moderna da **Valtec Aquecedores**, construída com **Ne
 | **Banco Online (NoSQL)** | **Upstash Redis / Vercel KV** (preferencial) ou **MongoDB Atlas** *(com fallback local JSON / `/tmp`)* | `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` (ou `KV_REST_API_*`) / `MONGODB_URI` |
 | **Mídia (Fotos/Vídeos)** | **Vercel Blob** (preferencial) ou **Cloudinary CDN** *(com fallback local)* | `BLOB_READ_WRITE_TOKEN` / `CLOUDINARY_*` |
 | **Login Google** | **Google OAuth 2.0 (PKCE + `state`)** | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (ou `CLIENT_KEY_VALTEC_GOOGLE`), `ADMIN_EMAILS`, `AUTH_SECRET` |
-| **Avaliações do Google** | **Google Places API (v1 + Legacy)** | `GOOGLE_PLACES_API_KEY` (opcional: `GOOGLE_PLACE_ID`) |
 
 ---
 

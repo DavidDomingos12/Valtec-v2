@@ -2,7 +2,6 @@ import { redirect } from "next/navigation";
 import { getCurrentSession, isGoogleOAuthConfigured } from "@/lib/auth";
 import { getDatabaseProviderInfo, readDatabase } from "@/lib/db";
 import { getStorageProviderInfo } from "@/lib/storage";
-import { isGooglePlacesConfigured } from "@/lib/google-reviews";
 import { AdminDashboard } from "@/components/AdminDashboard";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +27,6 @@ export default async function AdminPage() {
         storageLabel: getStorageProviderInfo().label,
         storageOnline: getStorageProviderInfo().isPersistentCloud,
         googleOAuthConfigured: isGoogleOAuthConfigured(),
-        googlePlacesConfigured: isGooglePlacesConfigured(),
       }}
     />
   );
