@@ -37,6 +37,57 @@ function getRedisCredentials(): { url: string; token: string } | null {
   return null;
 }
 
+export interface DatabaseUsageInfo {
+  usedBytes: number;
+  limitBytes: number;
+  limitLabel: string;
+  itemsCount: number;
+}
+
+export async function getDatabaseUsageInfo(
+  db?: ValtecDatabase
+): Promise<DatabaseUsageInfo> {
+  const data = db ?? (await readDatabase());
+  const docBytes = Buffer.byteLength(JSON.stringify(data), "utf-8");
+  const info = getDatabaseProviderInfo();
+  const itemsCount =
+    data.projects.length +
+    data.services.length +
+    data.testimonials.length +
+    data.faqs.length;
+
+  let usedBytes = docBytes;
+
+  const redisCfg = getRedisCredentials();
+  if (redisCfg) {
+    try {
+      const res = await fetch(`${redisCfg.url}/memory/usage/${REDIS_DB_KEY}`, {
+        headers: { Authorization: `Bearer ${redisCfg.token}` },
+        cache: "no-store",
+      });
+      if (res.ok) {
+        const json = (await res.json()) as { result?: number };
+        if (typeof json.result === "number" && json.result > 0) {
+          usedBytes = json.result;
+        }
+      }
+    } catch {
+      // mantém docBytes exato
+    }
+  }
+
+  const limitBytes =
+    info.kind === "mongodb" ? 512 * 1024 * 1024 : 250 * 1024 * 1024;
+  const limitLabel = info.kind === "mongodb" ? "512 MB" : "250 MB";
+
+  return {
+    usedBytes,
+    limitBytes,
+    limitLabel,
+    itemsCount,
+  };
+}
+
 export function getDatabaseProviderInfo(): {
   kind: DatabaseProviderKind;
   label: string;

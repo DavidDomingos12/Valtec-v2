@@ -38,12 +38,40 @@ import { buildWhatsAppUrl } from "@/lib/whatsapp";
 
 type AdminTab = "projects" | "settings" | "services" | "testimonials";
 
+interface DbUsage {
+  usedBytes: number;
+  limitBytes: number;
+  limitLabel: string;
+  itemsCount: number;
+}
+
+interface MediaUsage {
+  usedBytes: number;
+  limitBytes: number | null;
+  limitLabel: string;
+  fileCount: number;
+}
+
 interface InfraStatus {
   dbLabel: string;
   dbOnline: boolean;
   storageLabel: string;
   storageOnline: boolean;
   googleOAuthConfigured: boolean;
+  dbUsage: DbUsage;
+  mediaUsage: MediaUsage;
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+
+function calcPercent(used: number, limit: number | null): number {
+  if (!limit || limit <= 0) return 0;
+  return Math.min(100, Math.max(0, (used / limit) * 100));
 }
 
 interface AdminDashboardProps {
@@ -87,6 +115,27 @@ export function AdminDashboard({
   const [uploadingBefore, setUploadingBefore] = useState(false);
   const [uploadingHero, setUploadingHero] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [usage, setUsage] = useState({
+    dbUsage: infraStatus.dbUsage,
+    mediaUsage: infraStatus.mediaUsage,
+  });
+
+  async function refreshUsage() {
+    try {
+      const res = await fetch("/api/admin/usage", { cache: "no-store" });
+      if (res.ok) {
+        const data = (await res.json()) as {
+          dbUsage?: DbUsage;
+          mediaUsage?: MediaUsage;
+        };
+        if (data.dbUsage && data.mediaUsage) {
+          setUsage({ dbUsage: data.dbUsage, mediaUsage: data.mediaUsage });
+        }
+      }
+    } catch {
+      // ignora erro de atualização visual
+    }
+  }
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(
     null
   );
@@ -139,6 +188,7 @@ export function AdminDashboard({
         mediaType: uploaded.mediaType,
       }));
       notify("ok", "Mídia enviada com sucesso!");
+      void refreshUsage();
     } catch (err) {
       notify("err", err instanceof Error ? err.message : "Erro ao enviar mídia.");
     } finally {
@@ -230,6 +280,7 @@ export function AdminDashboard({
       }
       setProjectForm(emptyProjectForm);
       router.refresh();
+      void refreshUsage();
     } catch (err) {
       notify("err", err instanceof Error ? err.message : "Erro ao salvar projeto.");
     } finally {
@@ -311,6 +362,7 @@ export function AdminDashboard({
       setSettings(data.settings);
       notify("ok", "Configurações globais atualizadas!");
       router.refresh();
+      void refreshUsage();
     } catch (err) {
       notify("err", err instanceof Error ? err.message : "Erro ao salvar.");
     } finally {
@@ -453,12 +505,17 @@ export function AdminDashboard({
       </header>
 
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-        {/* Infra Status Strip */}
+        {/* Infra Status & Storage Meters */}
         <div className="mb-5 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:grid-cols-3">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Banco de Dados
-            </p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Banco de Dados (NoSQL)
+              </p>
+              <span className="text-[11px] font-bold text-slate-600">
+                {formatBytes(usage.dbUsage.usedBytes)} / {usage.dbUsage.limitLabel}
+              </span>
+            </div>
             <p
               className={`mt-0.5 text-xs font-bold ${
                 infraStatus.dbOnline ? "text-emerald-700" : "text-amber-700"
@@ -466,21 +523,75 @@ export function AdminDashboard({
             >
               {infraStatus.dbLabel}
             </p>
-          </div>
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Mídia (Fotos/Vídeos)
+            <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+              <div
+                className={`h-full rounded-full transition-all ${
+                  infraStatus.dbOnline ? "bg-emerald-500" : "bg-amber-500"
+                }`}
+                style={{
+                  width: `${Math.max(
+                    2,
+                    calcPercent(usage.dbUsage.usedBytes, usage.dbUsage.limitBytes)
+                  )}%`,
+                }}
+              />
+            </div>
+            <p className="mt-1 text-[10px] text-slate-500">
+              {calcPercent(usage.dbUsage.usedBytes, usage.dbUsage.limitBytes).toFixed(3)}% usado •{" "}
+              {usage.dbUsage.itemsCount} registros salvos
             </p>
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                Mídia (Vercel Blob)
+              </p>
+              <span className="text-[11px] font-bold text-slate-600">
+                {formatBytes(usage.mediaUsage.usedBytes)} / {usage.mediaUsage.limitLabel}
+              </span>
+            </div>
             <p
               className={`mt-0.5 text-xs font-bold ${
                 infraStatus.storageOnline ? "text-emerald-700" : "text-amber-700"
               }`}
             >
-              {infraStatus.storageOnline
-                ? infraStatus.storageLabel
-                : infraStatus.storageLabel}
+              {infraStatus.storageLabel}
+            </p>
+            {usage.mediaUsage.limitBytes ? (
+              <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                <div
+                  className={`h-full rounded-full transition-all ${
+                    calcPercent(
+                      usage.mediaUsage.usedBytes,
+                      usage.mediaUsage.limitBytes
+                    ) > 80
+                      ? "bg-amber-500"
+                      : "bg-[#0f5f8c]"
+                  }`}
+                  style={{
+                    width: `${Math.max(
+                      usage.mediaUsage.usedBytes > 0 ? 2 : 0,
+                      calcPercent(
+                        usage.mediaUsage.usedBytes,
+                        usage.mediaUsage.limitBytes
+                      )
+                    )}%`,
+                  }}
+                />
+              </div>
+            ) : null}
+            <p className="mt-1 text-[10px] text-slate-500">
+              {usage.mediaUsage.limitBytes
+                ? `${calcPercent(
+                    usage.mediaUsage.usedBytes,
+                    usage.mediaUsage.limitBytes
+                  ).toFixed(2)}% usado • `
+                : ""}
+              {usage.mediaUsage.fileCount} arquivo(s) enviado(s)
             </p>
           </div>
+
           <div>
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
               Login Google OAuth
@@ -495,6 +606,9 @@ export function AdminDashboard({
               {infraStatus.googleOAuthConfigured
                 ? "Ativo (Conta Google)"
                 : "Pendente (GOOGLE_CLIENT_ID)"}
+            </p>
+            <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+              Depoimentos, serviços, obras e textos gerenciados diretamente por este painel.
             </p>
           </div>
         </div>

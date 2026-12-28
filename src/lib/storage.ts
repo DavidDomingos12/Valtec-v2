@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { put } from "@vercel/blob";
+import { list, put } from "@vercel/blob";
 import { MediaType } from "./types";
 
 const ALLOWED_IMAGE_MIME = new Map<string, string>([
@@ -24,6 +24,81 @@ export interface UploadResult {
   url: string;
   mediaType: MediaType;
   provider: "local" | "cloudinary" | "vercel-blob";
+}
+
+export interface MediaUsageInfo {
+  usedBytes: number;
+  limitBytes: number | null;
+  limitLabel: string;
+  fileCount: number;
+}
+
+export async function getMediaUsageInfo(): Promise<MediaUsageInfo> {
+  if (process.env.BLOB_READ_WRITE_TOKEN?.trim()) {
+    let usedBytes = 0;
+    let fileCount = 0;
+    let cursor: string | undefined;
+
+    try {
+      do {
+        const result = await list({ limit: 1000, cursor });
+        for (const blob of result.blobs) {
+          usedBytes += blob.size;
+          fileCount += 1;
+        }
+        cursor = result.hasMore ? result.cursor : undefined;
+      } while (cursor);
+    } catch {
+      // retorna o que foi contabilizado
+    }
+
+    return {
+      usedBytes,
+      limitBytes: 1024 * 1024 * 1024, // 1 GB Hobby Free
+      limitLabel: "1 GB",
+      fileCount,
+    };
+  }
+
+  if (
+    process.env.CLOUDINARY_CLOUD_NAME?.trim() &&
+    process.env.CLOUDINARY_API_KEY?.trim() &&
+    process.env.CLOUDINARY_API_SECRET?.trim()
+  ) {
+    return {
+      usedBytes: 0,
+      limitBytes: null,
+      limitLabel: "25 créditos/mês",
+      fileCount: 0,
+    };
+  }
+
+  const targetDir =
+    process.env.VERCEL === "1"
+      ? path.join("/tmp", "valtec-uploads")
+      : path.join(process.cwd(), "public", "uploads");
+
+  let usedBytes = 0;
+  let fileCount = 0;
+  try {
+    const entries = await fs.readdir(targetDir, { withFileTypes: true });
+    for (const entry of entries) {
+      if (entry.isFile() && entry.name !== ".gitkeep") {
+        const stat = await fs.stat(path.join(targetDir, entry.name));
+        usedBytes += stat.size;
+        fileCount += 1;
+      }
+    }
+  } catch {
+    // pasta ainda não criada
+  }
+
+  return {
+    usedBytes,
+    limitBytes: 1024 * 1024 * 1024,
+    limitLabel: "1 GB (ref. Blob)",
+    fileCount,
+  };
 }
 
 export function getStorageProviderInfo(): {

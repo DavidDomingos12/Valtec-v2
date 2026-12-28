@@ -1,7 +1,11 @@
 import { redirect } from "next/navigation";
 import { getCurrentSession, isGoogleOAuthConfigured } from "@/lib/auth";
-import { getDatabaseProviderInfo, readDatabase } from "@/lib/db";
-import { getStorageProviderInfo } from "@/lib/storage";
+import {
+  getDatabaseProviderInfo,
+  getDatabaseUsageInfo,
+  readDatabase,
+} from "@/lib/db";
+import { getMediaUsageInfo, getStorageProviderInfo } from "@/lib/storage";
 import { AdminDashboard } from "@/components/AdminDashboard";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +20,10 @@ export default async function AdminPage() {
   }
 
   const db = await readDatabase();
+  const [dbUsage, mediaUsage] = await Promise.all([
+    getDatabaseUsageInfo(db),
+    getMediaUsageInfo(),
+  ]);
 
   return (
     <AdminDashboard
@@ -27,6 +35,8 @@ export default async function AdminPage() {
         storageLabel: getStorageProviderInfo().label,
         storageOnline: getStorageProviderInfo().isPersistentCloud,
         googleOAuthConfigured: isGoogleOAuthConfigured(),
+        dbUsage,
+        mediaUsage,
       }}
     />
   );
